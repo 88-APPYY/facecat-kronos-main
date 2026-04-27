@@ -1,0 +1,20 @@
+[
+  {
+    "code": "600000.SH",
+    "name": "浦发银行",
+    "close": 9.36,
+    "high": 9.5,
+    "low": 9.34,
+    "open": 9.44,
+    "volume": 87281500.0,
+    "amount": 821384139.0,
+    "lastClose": 9.45,
+    "marketValue": 311742646488.0,
+    "flowValue": 2917914480000.0,
+    "pe": 6.23,
+    "volumeRatio": 1.16,
+    "turnoverRate": 0.26,
+    "upperLimit": 10.4,
+    "lowerLimit": 8.51
+  }
+]
