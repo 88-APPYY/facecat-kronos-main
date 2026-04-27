@@ -137,6 +137,13 @@ async function addStock() {
         return;
     }
 
+    if (!code.toUpperCase().endsWith('.SH') && !code.toUpperCase().endsWith('.SZ')) {
+        showMessageInDiv(messageDiv, '股票代码格式错误！上海股票以.SH结尾（如：600000.SH），深圳股票以.SZ结尾（如：000001.SZ）', 'error');
+        return;
+    }
+
+    console.log(`[调试] 准备添加股票: ${code}`);
+
     try {
         const response = await fetch('/api/stock/add', {
             method: 'POST',
@@ -146,7 +153,10 @@ async function addStock() {
             body: JSON.stringify({ code: code })
         });
 
+        console.log(`[调试] API响应状态: ${response.status}`);
+        
         const data = await response.json();
+        console.log(`[调试] API响应数据:`, data);
 
         if (data.success) {
             showMessageInDiv(messageDiv, data.message, 'success');
@@ -157,7 +167,7 @@ async function addStock() {
         }
     } catch (error) {
         console.error('添加股票错误:', error);
-        showMessageInDiv(messageDiv, '添加股票时发生错误', 'error');
+        showMessageInDiv(messageDiv, '添加股票时发生错误: ' + error.message, 'error');
     }
 }
 
@@ -309,6 +319,7 @@ async function refreshFavorites() {
 }
 
 async function showStockDetail(code) {
+    console.log(`[调试] 准备显示股票详情: ${code}`);
     currentStockCode = code;
 
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -317,49 +328,67 @@ async function showStockDetail(code) {
     document.getElementById('stock-detail').classList.add('active');
 
     try {
+        console.log(`[调试] 调用API: /api/stock/info/${code}`);
         const response = await fetch(`/api/stock/info/${code}`);
+        console.log(`[调试] API响应状态: ${response.status}`);
+        
         const data = await response.json();
+        console.log(`[调试] API响应数据:`, data);
 
         if (data.success) {
+            console.log(`[调试] 成功获取股票详情，开始渲染`);
             renderStockDetail(data.data);
             loadStockChart(code);
         } else {
+            console.error(`[调试] 获取股票详情失败: ${data.message}`);
             showMessage('获取股票详情失败: ' + data.message, 'error');
         }
     } catch (error) {
-        console.error('获取股票详情错误:', error);
-        showMessage('获取股票详情时发生错误', 'error');
+        console.error('[调试] 获取股票详情错误:', error);
+        showMessage('获取股票详情时发生错误: ' + error.message, 'error');
     }
 }
 
 function renderStockDetail(stock) {
-    document.getElementById('detailStockName').textContent = `${stock.name} (${stock.code})`;
-    document.getElementById('detailCode').textContent = stock.code;
-    document.getElementById('detailName').textContent = stock.name;
+    console.log(`[调试] renderStockDetail 接收到的数据:`, stock);
+    
+    try {
+        document.getElementById('detailStockName').textContent = `${stock.name || '-'} (${stock.code || '-'})`;
+        document.getElementById('detailCode').textContent = stock.code || '-';
+        document.getElementById('detailName').textContent = stock.name || '-';
 
-    const closeEl = document.getElementById('detailClose');
-    closeEl.textContent = stock.close.toFixed(2);
-    closeEl.className = 'info-value ' + getPriceClass(stock.close, stock.lastClose);
+        const closeEl = document.getElementById('detailClose');
+        const close = stock.close !== undefined ? stock.close : 0;
+        const lastClose = stock.lastClose !== undefined ? stock.lastClose : close;
+        
+        closeEl.textContent = close.toFixed(2);
+        closeEl.className = 'info-value ' + getPriceClass(close, lastClose);
 
-    const changePercentEl = document.getElementById('detailChangePercent');
-    changePercentEl.textContent = calculateChangePercent(stock.close, stock.lastClose);
-    changePercentEl.className = 'info-value ' + getPriceClass(stock.close, stock.lastClose);
+        const changePercentEl = document.getElementById('detailChangePercent');
+        changePercentEl.textContent = calculateChangePercent(close, lastClose);
+        changePercentEl.className = 'info-value ' + getPriceClass(close, lastClose);
 
-    const changeEl = document.getElementById('detailChange');
-    changeEl.textContent = calculateChange(stock.close, stock.lastClose);
-    changeEl.className = 'info-value ' + getPriceClass(stock.close, stock.lastClose);
+        const changeEl = document.getElementById('detailChange');
+        changeEl.textContent = calculateChange(close, lastClose);
+        changeEl.className = 'info-value ' + getPriceClass(close, lastClose);
 
-    document.getElementById('detailOpen').textContent = stock.open.toFixed(2);
-    document.getElementById('detailHigh').textContent = stock.high.toFixed(2);
-    document.getElementById('detailLow').textContent = stock.low.toFixed(2);
-    document.getElementById('detailVolume').textContent = formatVolume(stock.volume);
-    document.getElementById('detailAmount').textContent = formatAmount(stock.amount);
-    document.getElementById('detailPE').textContent = stock.pe.toFixed(2);
-    document.getElementById('detailTurnover').textContent = stock.turnoverRate.toFixed(2) + '%';
+        document.getElementById('detailOpen').textContent = stock.open !== undefined ? stock.open.toFixed(2) : '-';
+        document.getElementById('detailHigh').textContent = stock.high !== undefined ? stock.high.toFixed(2) : '-';
+        document.getElementById('detailLow').textContent = stock.low !== undefined ? stock.low.toFixed(2) : '-';
+        document.getElementById('detailVolume').textContent = formatVolume(stock.volume || 0);
+        document.getElementById('detailAmount').textContent = formatAmount(stock.amount || 0);
+        document.getElementById('detailPE').textContent = stock.pe !== undefined ? stock.pe.toFixed(2) : '-';
+        document.getElementById('detailTurnover').textContent = stock.turnoverRate !== undefined ? stock.turnoverRate.toFixed(2) + '%' : '-';
 
-    const isFavorite = favoritesList.some(fav => fav.code === stock.code);
-    document.getElementById('addToFavoritesBtn').style.display = isFavorite ? 'none' : 'inline-block';
-    document.getElementById('removeFromFavoritesBtn').style.display = isFavorite ? 'inline-block' : 'none';
+        const isFavorite = favoritesList.some(fav => fav.code === stock.code);
+        document.getElementById('addToFavoritesBtn').style.display = isFavorite ? 'none' : 'inline-block';
+        document.getElementById('removeFromFavoritesBtn').style.display = isFavorite ? 'inline-block' : 'none';
+        
+        console.log(`[调试] renderStockDetail 渲染完成`);
+    } catch (error) {
+        console.error('[调试] renderStockDetail 错误:', error);
+        showMessage('渲染股票详情时发生错误: ' + error.message, 'error');
+    }
 }
 
 async function loadStockChart(code) {
