@@ -46,27 +46,34 @@ def get_stock_info(code):
     result = http_request(url)
     if result:
         lines = result.strip().split("\r\n")
-        if len(lines) >= 3:
-            subStrs = lines[2].split(",")
+        for line in lines:
+            if not line.strip():
+                continue
+            subStrs = line.split(",")
             if len(subStrs) >= 15:
-                return {
-                    'code': subStrs[0],
-                    'name': subStrs[1],
-                    'close': float(subStrs[2]),
-                    'high': float(subStrs[3]),
-                    'low': float(subStrs[4]),
-                    'open': float(subStrs[5]),
-                    'volume': float(subStrs[6]),
-                    'amount': float(subStrs[7]),
-                    'lastClose': float(subStrs[8]),
-                    'marketValue': float(subStrs[9]),
-                    'flowValue': float(subStrs[10]),
-                    'pe': float(subStrs[11]) if subStrs[11] else 0,
-                    'volumeRatio': float(subStrs[12]) if subStrs[12] else 0,
-                    'turnoverRate': float(subStrs[13]) if subStrs[13] else 0,
-                    'upperLimit': float(subStrs[14]) if subStrs[14] else 0,
-                    'lowerLimit': float(subStrs[15]) if subStrs[15] else 0
-                }
+                try:
+                    close = float(subStrs[2])
+                    return {
+                        'code': subStrs[0],
+                        'name': subStrs[1],
+                        'close': close,
+                        'high': float(subStrs[3]),
+                        'low': float(subStrs[4]),
+                        'open': float(subStrs[5]),
+                        'volume': float(subStrs[6]),
+                        'amount': float(subStrs[7]),
+                        'lastClose': float(subStrs[8]),
+                        'marketValue': float(subStrs[9]) * close,
+                        'flowValue': float(subStrs[10]) * close,
+                        'pe': float(subStrs[11]) if subStrs[11] else 0,
+                        'volumeRatio': float(subStrs[12]) if subStrs[12] else 0,
+                        'turnoverRate': float(subStrs[13]) if subStrs[13] else 0,
+                        'upperLimit': float(subStrs[14]) if subStrs[14] else 0,
+                        'lowerLimit': float(subStrs[15]) if subStrs[15] else 0
+                    }
+                except (ValueError, IndexError) as e:
+                    print(f"解析股票数据错误: {e}, 数据行: {line}")
+                    continue
     return None
 
 def get_stock_history(code, cycle=1440, count=500):
