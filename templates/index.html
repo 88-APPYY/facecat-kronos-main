@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>股票管理系统</h1>
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="搜索股票代码或名称...">
+                <button id="searchButton">搜索</button>
+            </div>
+        </header>
+
+        <nav>
+            <button class="nav-btn active" data-tab="stock-list">股票列表</button>
+            <button class="nav-btn" data-tab="add-stock">添加股票</button>
+            <button class="nav-btn" data-tab="favorites">自选股</button>
+            <button class="nav-btn" data-tab="stock-detail">股票详情</button>
+        </nav>
+
+        <main>
+            <!-- 股票列表 -->
+            <section id="stock-list" class="tab-content active">
+                <div class="section-header">
+                    <h2>股票列表</h2>
+                    <button id="refreshStockList" class="refresh-btn">刷新列表</button>
+                </div>
+                <div class="table-container">
+                    <table id="stockTable">
+                        <thead>
+                            <tr>
+                                <th>代码</th>
+                                <th>名称</th>
+                                <th>现价</th>
+                                <th>涨跌幅</th>
+                                <th>涨跌</th>
+                                <th>开盘</th>
+                                <th>最高</th>
+                                <th>最低</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 添加股票 -->
+            <section id="add-stock" class="tab-content">
+                <h2>添加股票</h2>
+                <div class="form-container">
+                    <div class="form-group">
+                        <label for="stockCodeInput">股票代码</label>
+                        <input type="text" id="stockCodeInput" placeholder="请输入股票代码，如：600000.SH">
+                        <small>格式说明：上海股票以.SH结尾，深圳股票以.SZ结尾</small>
+                    </div>
+                    <button id="addStockButton">添加股票</button>
+                    <div id="addStockMessage" class="message"></div>
+                </div>
+
+                <div class="quick-add-section">
+                    <h3>快速添加常用股票</h3>
+                    <div class="quick-add-buttons">
+                        <button class="quick-add-btn" data-code="600000.SH">浦发银行</button>
+                        <button class="quick-add-btn" data-code="601318.SH">中国平安</button>
+                        <button class="quick-add-btn" data-code="000001.SZ">平安银行</button>
+                        <button class="quick-add-btn" data-code="000858.SZ">五粮液</button>
+                        <button class="quick-add-btn" data-code="600519.SH">贵州茅台</button>
+                        <button class="quick-add-btn" data-code="000002.SZ">万科A</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 自选股 -->
+            <section id="favorites" class="tab-content">
+                <div class="section-header">
+                    <h2>自选股</h2>
+                    <button id="refreshFavorites" class="refresh-btn">刷新数据</button>
+                </div>
+                <div id="favoritesContainer">
+                </div>
+            </section>
+
+            <!-- 股票详情 -->
+            <section id="stock-detail" class="tab-content">
+                <div class="detail-header">
+                    <h2 id="detailStockName">股票详情</h2>
+                    <button id="addToFavoritesBtn" class="action-btn">添加到自选股</button>
+                    <button id="removeFromFavoritesBtn" class="action-btn" style="display:none;">从自选股移除</button>
+                </div>
+                
+                <div class="detail-info">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">代码:</span>
+                            <span id="detailCode" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">名称:</span>
+                            <span id="detailName" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">现价:</span>
+                            <span id="detailClose" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">涨跌幅:</span>
+                            <span id="detailChangePercent" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">涨跌:</span>
+                            <span id="detailChange" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">开盘:</span>
+                            <span id="detailOpen" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">最高:</span>
+                            <span id="detailHigh" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">最低:</span>
+                            <span id="detailLow" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">成交量:</span>
+                            <span id="detailVolume" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">成交额:</span>
+                            <span id="detailAmount" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">市盈率:</span>
+                            <span id="detailPE" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">换手率:</span>
+                            <span id="detailTurnover" class="info-value">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-section">
+                    <h3>K线图</h3>
+                    <div class="chart-controls">
+                        <select id="cycleSelect">
+                            <option value="1440">日线</option>
+                            <option value="10080">周线</option>
+                            <option value="43200">月线</option>
+                            <option value="5">5分钟</option>
+                            <option value="15">15分钟</option>
+                            <option value="30">30分钟</option>
+                            <option value="60">60分钟</option>
+                        </select>
+                        <button id="refreshChart">刷新图表</button>
+                    </div>
+                    <div id="chartContainer">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 搜索结果模态框 -->
+        <div id="searchModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>搜索结果</h3>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div id="searchResults">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
