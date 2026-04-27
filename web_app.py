@@ -42,38 +42,77 @@ def http_request(url):
         return None
 
 def get_stock_info(code):
+    print(f"\n========== 获取股票信息: {code} ==========")
     url = f"http://www.jjmfc.com:9968/quote?func=price&count=1&codes={code}"
+    print(f"请求URL: {url}")
     result = http_request(url)
-    if result:
-        lines = result.strip().split("\r\n")
-        for line in lines:
-            if not line.strip():
+    
+    if not result:
+        print("❌ HTTP请求失败，返回None")
+        return None
+    
+    print(f"✅ HTTP请求成功，返回数据长度: {len(result)}")
+    print(f"原始数据:\n{result}")
+    
+    lines = result.strip().split("\r\n")
+    print(f"分割后行数: {len(lines)}")
+    
+    for i, line in enumerate(lines):
+        if not line.strip():
+            print(f"跳过空行 [{i}]")
+            continue
+        
+        print(f"\n处理行 [{i}]: {line}")
+        subStrs = line.split(",")
+        print(f"分割后字段数: {len(subStrs)}")
+        print(f"字段内容: {subStrs}")
+        
+        if len(subStrs) >= 15:
+            try:
+                close = float(subStrs[2])
+                lastClose = float(subStrs[8])
+                totalShares = float(subStrs[9])
+                flowShares = float(subStrs[10])
+                
+                stock_data = {
+                    'code': subStrs[0],
+                    'name': subStrs[1],
+                    'close': close,
+                    'high': float(subStrs[3]),
+                    'low': float(subStrs[4]),
+                    'open': float(subStrs[5]),
+                    'volume': float(subStrs[6]),
+                    'amount': float(subStrs[7]),
+                    'lastClose': lastClose,
+                    'marketValue': totalShares * close,
+                    'flowValue': flowShares * close,
+                    'pe': float(subStrs[11]) if subStrs[11] else 0,
+                    'volumeRatio': float(subStrs[12]) if subStrs[12] else 0,
+                    'turnoverRate': float(subStrs[13]) if subStrs[13] else 0,
+                    'upperLimit': float(subStrs[14]) if subStrs[14] else 0,
+                    'lowerLimit': float(subStrs[15]) if subStrs[15] else 0
+                }
+                
+                print(f"\n✅ 成功解析股票数据:")
+                print(f"  代码: {stock_data['code']}")
+                print(f"  名称: {stock_data['name']}")
+                print(f"  现价: {stock_data['close']}")
+                print(f"  昨收: {stock_data['lastClose']}")
+                print(f"==========================================\n")
+                
+                return stock_data
+                
+            except (ValueError, IndexError) as e:
+                print(f"❌ 解析股票数据错误: {e}")
+                print(f"   数据行: {line}")
+                import traceback
+                traceback.print_exc()
                 continue
-            subStrs = line.split(",")
-            if len(subStrs) >= 15:
-                try:
-                    close = float(subStrs[2])
-                    return {
-                        'code': subStrs[0],
-                        'name': subStrs[1],
-                        'close': close,
-                        'high': float(subStrs[3]),
-                        'low': float(subStrs[4]),
-                        'open': float(subStrs[5]),
-                        'volume': float(subStrs[6]),
-                        'amount': float(subStrs[7]),
-                        'lastClose': float(subStrs[8]),
-                        'marketValue': float(subStrs[9]) * close,
-                        'flowValue': float(subStrs[10]) * close,
-                        'pe': float(subStrs[11]) if subStrs[11] else 0,
-                        'volumeRatio': float(subStrs[12]) if subStrs[12] else 0,
-                        'turnoverRate': float(subStrs[13]) if subStrs[13] else 0,
-                        'upperLimit': float(subStrs[14]) if subStrs[14] else 0,
-                        'lowerLimit': float(subStrs[15]) if subStrs[15] else 0
-                    }
-                except (ValueError, IndexError) as e:
-                    print(f"解析股票数据错误: {e}, 数据行: {line}")
-                    continue
+        else:
+            print(f"⚠️  字段数不足15，跳过此行")
+    
+    print(f"\n❌ 无法解析股票 {code} 的数据")
+    print(f"==========================================\n")
     return None
 
 def get_stock_history(code, cycle=1440, count=500):
